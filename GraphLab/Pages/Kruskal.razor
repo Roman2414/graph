@@ -1,0 +1,53 @@
+﻿@using GraphLab.Algorithms
+@using GraphLab.Model
+
+<div class="algo-panel">
+    @if (Graph is not null || GraphViewModel is not null)
+    {
+        <div class="algo-actions">
+            <button class="btn-accent" @onclick="Start" disabled=@(_kAlg?.IsRunning ?? false)>Построить MST</button>
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter] public TransportNetwork? Graph { get; set; }
+    [CascadingParameter] public TransportNetworkViewModel? GraphViewModel { get; set; }
+    private string? _selectedCity;
+    private Kruskal<City, Road>? _kAlg;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+        if (Graph is not null && Graph.Vertices.All(v => v.Id != _selectedCity))
+            _selectedCity = Graph.Vertices.FirstOrDefault()?.Id;
+    }
+
+    private void Start()
+    {
+        if (Graph is null || GraphViewModel is null) return;
+        Graph.ClearEvents();
+        Graph.Vertices.ToList().ForEach(x => x.Rank = null);
+        Graph.Edges.ToList().ForEach(x => x.Marked = false);
+        GraphViewModel.Update();
+
+        int currentRank = 0;
+        Graph.OnVertexVisit += city =>
+        {
+            city.Rank = currentRank++;
+            GraphViewModel.Update(city);
+        };
+        Graph.OnEdgeVisit += road =>
+        {
+            road.Marked = true;
+            GraphViewModel.Update(road);
+        };
+
+        Dictionary<Road, float> edgeWithWeight = new Dictionary<Road, float>();
+        foreach (var el in Graph.Edges.ToList())
+            edgeWithWeight.Add(el, el.Weight);
+
+        _kAlg = new Kruskal<City, Road>(Graph, edgeWithWeight, StateHasChanged);
+        _kAlg.Start();
+    }
+}

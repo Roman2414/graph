@@ -1,0 +1,116 @@
+﻿@using Bogus
+@using GraphLab.Model
+
+<div class="mgmt-card">
+    <div>
+        <label class="form-label">Количество городов</label>
+        <input class="form-control" type="number" min="2" @bind-value="CityCount"/>
+    </div>
+    <div>
+        <label class="form-label">Количество дорог</label>
+        <input class="form-control" type="number" min="1" @bind-value="RoadCount"/>
+    </div>
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="acyclic-check" @bind="AcyclicGraph"/>
+        <label class="form-check-label" for="acyclic-check">Ациклический граф (для топосортировки)</label>
+    </div>
+    <div class="algo-actions">
+        <button class="btn-accent flex-fill" @onclick="Generate">Создать сеть</button>
+        <button class="btn-ghost flex-fill" @onclick="Emulate">
+            @(_physicsLayoutCancelationTokenSource is null || _physicsLayoutCancelationTokenSource.IsCancellationRequested ? "Растолкать" : "Зафиксировать")
+        </button>
+    </div>
+</div>
+
+
+@code {
+
+    [CascadingParameter] public Home? Parent { get; set; }
+
+    [CascadingParameter] public TransportNetwork? Graph { get; set; }
+
+    [CascadingParameter] public TransportNetworkViewModel? GraphViewModel { get; set; }
+
+    [Parameter] public EventCallback OnGraphChanged { get; set; }
+
+    private CancellationTokenSource? _physicsLayoutCancelationTokenSource;
+
+    private uint CityCount { get; set; } = 10;
+
+    private uint RoadCount { get; set; } = 15;
+
+    private bool AcyclicGraph { get; set; }
+
+    public void Generate()
+    {
+        if (Graph is null || GraphViewModel is null) return;
+        if (_physicsLayoutCancelationTokenSource is not null && !_physicsLayoutCancelationTokenSource.IsCancellationRequested)
+            _physicsLayoutCancelationTokenSource.Cancel();
+
+        GenerateNetwork(CityCount, RoadCount);
+        GraphViewModel.Update();
+        _ = Emulate();
+
+        Parent?.Update();
+        OnGraphChanged.InvokeAsync();
+    }
+
+    private void GenerateNetwork(uint vertexCount, uint edgesCount)
+    {
+        if (Graph is null) return;
+
+        const float minWeight = 10;
+        const float maxWeight = 500;
+
+        Graph.Clear();
+
+        var faker = new Faker("ru");
+
+        for (var _ = 0; _ < vertexCount; _++)
+        {
+            var vertex = Graph.CreateVertex();
+
+            string cityName;
+            do
+            {
+                cityName = faker.Address.City();
+            } while (Graph.Vertices.Any(v => v.Id == cityName));
+
+            vertex.Id = cityName;
+        }
+
+        var vertices = Graph.Vertices.ToList();
+
+        for (var _ = 0; _ < edgesCount; _++)
+        {
+            City? source, target;
+            do
+            {
+                source = faker.PickRandom(vertices);
+                target = faker.PickRandom(vertices);
+            } while (source == null || target == null || source == target
+                     || (AcyclicGraph && vertices.IndexOf(source) >= vertices.IndexOf(target))
+                     || Graph.Edges.Any(e => e.Source == source && e.Target == target));
+
+            var road = Graph.CreateEdge(source, target);
+            road.Weight = faker.Random.Float(minWeight, maxWeight);
+        }
+    }
+
+    private async Task Emulate()
+    {
+        if (GraphViewModel is null) return;
+
+        if (_physicsLayoutCancelationTokenSource is not null && !_physicsLayoutCancelationTokenSource.IsCancellationRequested)
+        {
+            _physicsLayoutCancelationTokenSource.Cancel();
+            return;
+        }
+
+        _physicsLayoutCancelationTokenSource = new CancellationTokenSource(60 * 1000);
+        await GraphViewModel.EmulatePhisycs(async () => { await Task.Delay(50); }, _physicsLayoutCancelationTokenSource.Token);
+
+        StateHasChanged();
+    }
+
+}

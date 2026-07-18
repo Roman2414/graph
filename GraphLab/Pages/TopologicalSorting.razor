@@ -1,0 +1,79 @@
+﻿@using GraphLab.Algorithms
+@using GraphLab.Model
+@using GraphLab.Algorithms.Abstractions;
+
+<div class="algo-panel">
+    @if (Graph != null)
+    {
+        <div class="algo-actions">
+            <button class="btn-accent flex-fill" @onclick="StartSort" disabled=@(_algorithm?.IsRunning ?? false)>
+                Запустить сортировку
+            </button>
+            <button class="btn-ghost flex-fill" @onclick="NextStep" disabled=@(_algorithm?.IsFinished ?? true)>
+                Далее
+            </button>
+        </div>
+
+        @if (_hasCycle)
+        {
+            <p class="validation-message">Граф содержит цикл — топологическая сортировка невозможна</p>
+        }
+
+        @if (SortedVertices is { Count: > 0 })
+        {
+            <h5 class="panel-heading">Отсортированные вершины</h5>
+            <ul class="sorted-list">
+                @foreach (var vertex in SortedVertices)
+                {
+                    <li>@vertex.Id</li>
+                }
+            </ul>
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter] public TransportNetwork? Graph { get; set; }
+    [CascadingParameter] public TransportNetworkViewModel? GraphViewModel { get; set; }
+    private TopologicalSorting<City, Road>? _algorithm;
+    private List<City>? SortedVertices;
+    private bool _hasCycle;
+
+    private void StartSort()
+    {
+        if (Graph == null || GraphViewModel == null) return;
+
+        SortedVertices = null;
+        _hasCycle = false;
+        Graph.ClearEvents();
+
+        Graph.Vertices.ToList().ForEach(x => x.Rank = null);
+        Graph.Edges.ToList().ForEach(x => x.Marked = false);
+        GraphViewModel.Update();
+
+        int currentRank = 0;
+        Graph.OnVertexVisit += city =>
+        {
+            city.Rank = currentRank++;
+            GraphViewModel.Update(city);
+        };
+
+        _algorithm = new TopologicalSorting<City, Road>(Graph, OnAlgorithmUpdate);
+        _algorithm.Start();
+    }
+
+    private void OnAlgorithmUpdate()
+    {
+        if (_algorithm is { IsFinished: true })
+        {
+            if (_algorithm.HasCycle)
+                _hasCycle = true;
+            else
+                SortedVertices = _algorithm.Order.ToList();
+        }
+
+        StateHasChanged();
+    }
+
+    private void NextStep() => _algorithm?.Step();
+}

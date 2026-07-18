@@ -1,0 +1,84 @@
+@using GraphLab.Algorithms
+@using GraphLab.Model
+
+<div class="algo-panel">
+    @if (Graph is not null && GraphViewModel is not null)
+    {
+        <div>
+            <label class="form-label">Источник</label>
+            <InputSelect @bind-Value="_sourceCity" class="form-control form-select">
+                @foreach (var vertex in Graph.Vertices)
+                {
+                    <option value="@vertex.Id">@vertex.Id</option>
+                }
+            </InputSelect>
+        </div>
+        <div>
+            <label class="form-label">Сток</label>
+            <InputSelect @bind-Value="_sinkCity" class="form-control form-select">
+                @foreach (var vertex in Graph.Vertices)
+                {
+                    <option value="@vertex.Id">@vertex.Id</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div class="algo-actions">
+            <button class="btn-accent flex-fill" @onclick="Start" disabled="@(_alg?.IsRunning ?? false)">Вычислить поток</button>
+            <button class="btn-ghost flex-fill" @onclick="Next" disabled="@(_alg?.IsFinished ?? true)">Далее</button>
+        </div>
+
+        @if (_alg?.IsFinished == true)
+        {
+            <p class="panel-heading">Максимальный поток: <strong>@_alg.MaxFlow.ToString("F0")</strong></p>
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter] public TransportNetwork? Graph { get; set; }
+    [CascadingParameter] public TransportNetworkViewModel? GraphViewModel { get; set; }
+
+    private string? _sourceCity;
+    private string? _sinkCity;
+    private FordFulkerson<City, Road>? _alg;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+        if (Graph is not null && Graph.Vertices.All(v => v.Id != _sourceCity && v.Id != _sinkCity))
+        {
+            _sourceCity = Graph.Vertices.FirstOrDefault()?.Id;
+            _sinkCity = Graph.Vertices.LastOrDefault()?.Id;
+        }
+    }
+
+    private void Start()
+    {
+        if (Graph is null || GraphViewModel is null) return;
+        Graph.ClearEvents();
+
+        Graph.Vertices.ToList().ForEach(x => x.Rank = null);
+        Graph.Edges.ToList().ForEach(x => x.Marked = false);
+        GraphViewModel.Update();
+
+        int rank = 0;
+        Graph.OnVertexVisit += city =>
+        {
+            city.Rank = rank++;
+            GraphViewModel.Update(city);
+        };
+        Graph.OnEdgeVisit += road =>
+        {
+            road.Marked = true;
+            GraphViewModel.Update(road);
+        };
+
+        var source = Graph.Vertices.Single(x => x.Id == _sourceCity);
+        var sink = Graph.Vertices.Single(x => x.Id == _sinkCity);
+        _alg = new FordFulkerson<City, Road>(Graph, source, sink, StateHasChanged);
+        _alg.Start();
+    }
+
+    private void Next() => _alg?.Step();
+}

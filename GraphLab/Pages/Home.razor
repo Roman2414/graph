@@ -1,0 +1,218 @@
+﻿@page "/"
+@using Blazor.Diagrams
+@using Blazor.Diagrams.Components
+@using Blazor.Diagrams.Core.PathGenerators
+@using Blazor.Diagrams.Core.Routers
+@using Blazor.Diagrams.Options
+@using GraphLab.Model
+
+<PageTitle>Алгоритмы на графах</PageTitle>
+
+<div class="diagram-editor container-fluid">
+    <div class="row h-100">
+        <div class="diagram-container col">
+            <div class="canvas-toolbar">
+                <h2 class="canvas-toolbar__title">
+                    <span class="canvas-toolbar__dot"></span>
+                    Визуализация графа
+                </h2>
+                <div class="canvas-toolbar__stats">
+                    <span class="canvas-badge">Города: <strong>@_cityCount</strong></span>
+                    <span class="canvas-badge">Дороги: <strong>@_roadCount</strong></span>
+                </div>
+            </div>
+            <div class="canvas-body">
+                <CascadingValue Value="Diagram" IsFixed="true">
+                    <DiagramCanvas></DiagramCanvas>
+                </CascadingValue>
+            </div>
+        </div>
+
+        <CascadingValue Value="this">
+            <CascadingValue Value="TransportNetwork">
+                <CascadingValue Value="TransportNetworkViewModel">
+                    <div class="diagram-pane">
+                        <div class="accordion sidebar-accordion" id="accordionExample">
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#graph-management-panel" aria-expanded="true">
+                                        Создание транспортной сети
+                                    </button>
+                                </h2>
+                                <div id="graph-management-panel" class="accordion-collapse collapse show">
+                                    <GraphManagement OnGraphChanged="RefreshStats" />
+                                </div>
+                            </div>
+
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#dfs-panel">
+                                        Поиск в глубину
+                                    </button>
+                                </h2>
+                                <div id="dfs-panel" class="accordion-collapse collapse">
+                                    <DepthFirstSearch />
+                                </div>
+                            </div>
+
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#bfs-panel">
+                                        Поиск в ширину
+                                    </button>
+                                </h2>
+                                <div id="bfs-panel" class="accordion-collapse collapse">
+                                    <BreadthFirstSearch />
+                                </div>
+                            </div>
+
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ts-panel">
+                                        Топологическая сортировка
+                                    </button>
+                                </h2>
+                                <div id="ts-panel" class="accordion-collapse collapse">
+                                    <TopologicalSorting />
+                                </div>
+                            </div>
+
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#k-panel">
+                                        Алгоритм Краскала
+                                    </button>
+                                </h2>
+                                <div id="k-panel" class="accordion-collapse collapse">
+                                    <Kruskal />
+                                </div>
+                            </div>
+
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-panel">
+                                        Алгоритм Прима
+                                    </button>
+                                </h2>
+                                <div id="p-panel" class="accordion-collapse collapse">
+                                    <Prim />
+                                </div>
+                            </div>
+
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#d-panel">
+                                        Алгоритм Дейкстры
+                                    </button>
+                                </h2>
+                                <div id="d-panel" class="accordion-collapse collapse">
+                                    <Dijkstra />
+                                </div>
+                            </div>
+
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#fw-panel">
+                                        Алгоритм Флойда–Уоршелла
+                                    </button>
+                                </h2>
+                                <div id="fw-panel" class="accordion-collapse collapse">
+                                    <FloydWarshall />
+                                </div>
+                            </div>
+
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#bf-panel">
+                                        Алгоритм Беллмана–Форда
+                                    </button>
+                                </h2>
+                                <div id="bf-panel" class="accordion-collapse collapse">
+                                    <BellmanFord />
+                                </div>
+                            </div>
+
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#cc-panel">
+                                        Компоненты связности
+                                    </button>
+                                </h2>
+                                <div id="cc-panel" class="accordion-collapse collapse">
+                                    <ConnectedComponents />
+                                </div>
+                            </div>
+
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#scc-panel">
+                                        Сильно связные компоненты (Тарьян)
+                                    </button>
+                                </h2>
+                                <div id="scc-panel" class="accordion-collapse collapse">
+                                    <Tarjan />
+                                </div>
+                            </div>
+
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#bridge-panel">
+                                        Поиск мостов
+                                    </button>
+                                </h2>
+                                <div id="bridge-panel" class="accordion-collapse collapse">
+                                    <BridgeFinding />
+                                </div>
+                            </div>
+
+                            <div class="accordion-item-modern">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#flow-panel">
+                                        Максимальный поток (Форд–Фалкерсон)
+                                    </button>
+                                </h2>
+                                <div id="flow-panel" class="accordion-collapse collapse">
+                                    <FordFulkerson />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </CascadingValue>
+            </CascadingValue>
+        </CascadingValue>
+    </div>
+</div>
+
+@code {
+    private TransportNetwork TransportNetwork { get; set; } = new TransportNetwork();
+    private BlazorDiagram? Diagram { get; set; }
+    private TransportNetworkViewModel? TransportNetworkViewModel { get; set; }
+
+    private int _cityCount;
+    private int _roadCount;
+
+    protected override void OnInitialized()
+    {
+        var options = new BlazorDiagramOptions
+        {
+            AllowMultiSelection = true,
+            Links = { DefaultRouter = new NormalRouter(), DefaultPathGenerator = new SmoothPathGenerator() }
+        };
+
+        Diagram = new BlazorDiagram(options);
+        TransportNetworkViewModel = new TransportNetworkViewModel(TransportNetwork, Diagram);
+        RefreshStats();
+    }
+
+    public void Update()
+    {
+        RefreshStats();
+        StateHasChanged();
+    }
+
+    private void RefreshStats()
+    {
+        _cityCount = TransportNetwork.Vertices.Count();
+        _roadCount = TransportNetwork.Edges.Count();
+    }
+}

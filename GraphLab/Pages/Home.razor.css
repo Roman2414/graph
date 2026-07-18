@@ -1,0 +1,224 @@
+﻿.diagram-editor {
+    height: 100vh;
+    padding: 20px;
+    gap: 20px;
+    background:
+        radial-gradient(ellipse 70% 50% at 10% 0%, rgba(124, 58, 237, 0.07), transparent),
+        radial-gradient(ellipse 50% 40% at 90% 100%, rgba(99, 102, 241, 0.06), transparent),
+        var(--bg-base);
+}
+
+.diagram-editor > .row {
+    gap: 20px;
+    margin: 0;
+    height: 100%;
+}
+
+.diagram-editor .diagram-container {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-canvas);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+    position: relative;
+    padding: 0 !important;
+    flex: 1;
+    min-width: 0;
+}
+
+.diagram-editor .diagram-container::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, #d4dae4 1px, transparent 1px);
+    background-size: 24px 24px;
+    opacity: 0.7;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.canvas-toolbar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1.25rem;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+}
+
+.canvas-toolbar__title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.canvas-toolbar__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7c3aed, #6366f1);
+    box-shadow: 0 0 8px var(--accent-glow);
+}
+
+.canvas-toolbar__stats {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.canvas-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    background: #fff;
+    border: 1px solid var(--border-subtle);
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.canvas-badge strong {
+    color: var(--accent);
+}
+
+.canvas-body {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    min-height: 0;
+}
+
+.canvas-body ::deep .diagram-canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.diagram-editor .diagram-pane {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-surface);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+    flex: 0 0 380px;
+    max-width: 380px;
+    padding: 0 !important;
+}
+
+.sidebar-accordion {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.75rem;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+    background: var(--bg-elevated);
+}
+
+.sidebar-accordion::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sidebar-accordion::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+
+.accordion-item-modern {
+    margin-bottom: 6px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    background: #fff;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.accordion-item-modern:has(.accordion-button:not(.collapsed)) {
+    border-color: #c4b5fd;
+    box-shadow: 0 2px 12px rgba(124, 58, 237, 0.08);
+}
+
+.sidebar-accordion .accordion-button {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: #fff;
+    border: none;
+    border-radius: 0 !important;
+    padding: 0.8rem 1rem;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    transition: color var(--transition), background var(--transition);
+}
+
+.sidebar-accordion .accordion-button::after {
+    filter: none;
+    opacity: 0.45;
+    transform: scale(0.8);
+}
+
+.sidebar-accordion .accordion-button:not(.collapsed) {
+    color: var(--accent);
+    background: #faf5ff;
+}
+
+.sidebar-accordion .accordion-button:not(.collapsed)::after {
+    opacity: 0.7;
+}
+
+.sidebar-accordion .accordion-button:focus {
+    box-shadow: none;
+    border: none;
+}
+
+.accordion-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+}
+
+.accordion-item-modern:has(.accordion-button:not(.collapsed)) .accordion-icon {
+    background: #ede9fe;
+    color: var(--accent);
+}
+
+.sidebar-accordion .accordion-collapse {
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+    background: #fff;
+}
+
+@media (max-width: 992px) {
+    .diagram-editor > .row {
+        flex-direction: column;
+    }
+
+    .diagram-editor .diagram-pane {
+        flex: none;
+        max-width: 100%;
+        height: 45vh;
+    }
+}

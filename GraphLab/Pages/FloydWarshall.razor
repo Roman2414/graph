@@ -1,0 +1,57 @@
+﻿@using GraphLab.Algorithms
+@using GraphLab.Model
+
+<div class="algo-panel">
+    @if (Graph != null)
+    {
+        <div class="algo-actions">
+            <button class="btn-accent" @onclick="StartFloydWarshall" disabled="@(_floydWar?.IsRunning ?? false)">Запустить алгоритм</button>
+        </div>
+
+        @if (Distance != null && Vertices != null)
+        {
+            <h5 class="panel-heading">Матрица кратчайших расстояний</h5>
+            <div class="matrix-wrap">
+                <table class="matrix-table">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            @foreach (var vertex in Vertices)
+                            {
+                                <th>@vertex.Id</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Vertices.Count; i++)
+                        {
+                            <tr>
+                                <th>@Vertices[i].Id</th>
+                                @for (int j = 0; j < Vertices.Count; j++)
+                                {
+                                    <td>@(Distance[i, j] == int.MaxValue ? "∞" : Distance[i, j].ToString())</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter] public TransportNetwork? Graph { get; set; }
+    private FloydWarshall<City, Road>? _floydWar;
+    private List<City>? Vertices;
+    private int[,]? Distance;
+
+    private void StartFloydWarshall()
+    {
+        if (Graph == null) return;
+        Vertices = Graph.Vertices.ToList();
+        _floydWar = new FloydWarshall<City, Road>(Graph, StateHasChanged);
+        _floydWar.Start();
+        Distance = _floydWar.Distance;
+    }
+}

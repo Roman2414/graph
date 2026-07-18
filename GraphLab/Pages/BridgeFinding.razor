@@ -1,0 +1,76 @@
+@using GraphLab.Algorithms
+@using GraphLab.Model
+
+<div class="algo-panel">
+    @if (Graph is not null && GraphViewModel is not null)
+    {
+        <div class="algo-actions">
+            <button class="btn-accent flex-fill" @onclick="Start" disabled="@(_alg?.IsRunning ?? false)">Найти мосты</button>
+            <button class="btn-ghost flex-fill" @onclick="Next" disabled="@(_alg?.IsFinished ?? true)">Далее</button>
+        </div>
+
+        @if (_alg?.IsFinished == true)
+        {
+            <p class="panel-heading">Мостов найдено: <strong>@_bridgeCount</strong></p>
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter] public TransportNetwork? Graph { get; set; }
+    [CascadingParameter] public TransportNetworkViewModel? GraphViewModel { get; set; }
+
+    private BridgeFinding<City, Road>? _alg;
+    private int _bridgeCount;
+
+    private void Start()
+    {
+        if (Graph is null || GraphViewModel is null) return;
+        Graph.ClearEvents();
+
+        Graph.Vertices.ToList().ForEach(x => x.Rank = null);
+        Graph.Edges.ToList().ForEach(x => x.Marked = false);
+        GraphViewModel.Update();
+        _bridgeCount = 0;
+
+        _alg = new BridgeFinding<City, Road>(Graph, StateHasChanged);
+
+        int rank = 0;
+        Graph.OnVertexVisit += city =>
+        {
+            city.Rank = rank++;
+            GraphViewModel.Update(city);
+        };
+        Graph.OnEdgeVisit += road =>
+        {
+            if (_alg.Bridges.Contains(road))
+            {
+                road.Marked = true;
+                _bridgeCount = _alg.Bridges.Count;
+                GraphViewModel.Update(road);
+            }
+        };
+
+        _alg.Start();
+    }
+
+    private void Next()
+    {
+        _alg?.Step();
+        if (_alg?.IsFinished == true && Graph is not null && GraphViewModel is not null)
+            MarkAllBridges();
+    }
+
+    private void MarkAllBridges()
+    {
+        if (_alg is null || GraphViewModel is null) return;
+
+        foreach (var bridge in _alg.Bridges)
+        {
+            bridge.Marked = true;
+            GraphViewModel.Update(bridge);
+        }
+
+        _bridgeCount = _alg.Bridges.Count;
+    }
+}

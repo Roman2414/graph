@@ -1,0 +1,18 @@
+﻿<div class="graph-node @(Node.Rank is not null ? "visited" : "")">
+    <div class="graph-node__ring"></div>
+    <div class="graph-node__circle">
+        @if (Node.Rank is not null)
+        {
+            <span class="graph-node__rank">@Node.Rank</span>
+        }
+        else
+        {
+            <span class="graph-node__core"></span>
+        }
+    </div>
+    <span class="graph-node__label" title="@Node.Name">@Node.Name</span>
+</div>
+
+@code {
+    [Parameter] public CityViewModel Node { get; set; } = null!;
+}

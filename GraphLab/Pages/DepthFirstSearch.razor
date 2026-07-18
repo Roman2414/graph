@@ -1,0 +1,71 @@
+﻿@using GraphLab.Algorithms
+@using GraphLab.Model
+
+<div class="algo-panel">
+    @if (Graph is not null || GraphViewModel is not null)
+    {
+        <div>
+            <label class="form-label">Начинать с города</label>
+            <InputSelect @bind-Value="_selectedCity" class="form-control form-select">
+                @foreach (var vertex in Graph.Vertices)
+                {
+                    <option value="@vertex.Id">@vertex.Id</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div class="algo-actions">
+            <button class="btn-accent flex-fill" @onclick="Start" disabled=@(_dfsAlg?.IsRunning ?? false)>Обойти граф</button>
+            <button class="btn-ghost flex-fill" @onclick="Next" disabled=@(_dfsAlg?.IsFinished ?? true)>Далее</button>
+        </div>
+    }
+</div>
+
+@code {
+
+    [CascadingParameter]
+    public TransportNetwork? Graph { get; set; }
+
+    [CascadingParameter]
+    public TransportNetworkViewModel? GraphViewModel { get; set; }
+
+    private string? _selectedCity;
+
+    private DepthFirstSearch<City, Road>? _dfsAlg;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+        if (Graph is not null && Graph.Vertices.All(v => v.Id != _selectedCity))
+            _selectedCity = Graph.Vertices.FirstOrDefault()?.Id;
+    }
+
+    private void Start()
+    {
+        if (Graph is null || GraphViewModel is null) return;
+        Graph.ClearEvents();
+
+        Graph.Vertices.ToList().ForEach(x => x.Rank = null);
+        Graph.Edges.ToList().ForEach(x => x.Marked = false);
+        GraphViewModel.Update();
+
+        int currentRank = 0;
+        Graph.OnVertexVisit += city =>
+        {
+            city.Rank = currentRank++;
+            GraphViewModel.Update(city);
+        };
+
+        Graph.OnEdgeVisit += road =>
+        {
+            road.Marked = true;
+            GraphViewModel.Update(road);
+        };
+
+        var startCity = Graph.Vertices.Single(x => x.Id == _selectedCity);
+        _dfsAlg = new DepthFirstSearch<City, Road>(Graph, startCity, StateHasChanged);
+        _dfsAlg.Start();
+    }
+
+    private void Next() => _dfsAlg?.Step();
+}

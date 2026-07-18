@@ -1,0 +1,89 @@
+﻿@using GraphLab.Algorithms
+@using GraphLab.Model
+
+<div class="algo-panel">
+    @if (Graph is not null || GraphViewModel is not null)
+    {
+        <div>
+            <label class="form-label">Начальный город</label>
+            <InputSelect @bind-Value="_startCity" class="form-control form-select">
+                @foreach (var vertex in Graph.Vertices)
+                {
+                    <option value="@vertex.Id">@vertex.Id</option>
+                }
+            </InputSelect>
+        </div>
+        <div>
+            <label class="form-label">Конечный город</label>
+            <InputSelect @bind-Value="_endCity" class="form-control form-select">
+                @foreach (var vertex in Graph.Vertices)
+                {
+                    <option value="@vertex.Id">@vertex.Id</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div class="algo-actions">
+            <button class="btn-accent flex-fill" @onclick="Start" disabled=@(_dijAlg?.IsRunning ?? false)>Найти путь</button>
+            <button class="btn-ghost flex-fill" @onclick="Next" disabled=@(_dijAlg?.IsFinished ?? true)>Далее</button>
+        </div>
+
+        @if (_dijAlg?.ShortestDistance is float dist)
+        {
+            <p class="panel-heading">Кратчайшее расстояние: <strong>@dist.ToString("F0")</strong></p>
+        }
+        else if (_dijAlg?.IsFinished == true)
+        {
+            <p class="panel-heading" style="color:#dc2626">Путь не существует</p>
+        }
+    }
+</div>
+
+@code {
+
+    [CascadingParameter]
+    public TransportNetwork? Graph { get; set; }
+
+    [CascadingParameter]
+    public TransportNetworkViewModel? GraphViewModel { get; set; }
+
+    private string? _startCity;
+    private string? _endCity;
+    private Dijkstra<City, Road>? _dijAlg;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+        if (Graph is not null && Graph.Vertices.All(v => v.Id != _startCity && v.Id != _endCity))
+        {
+            _startCity = Graph.Vertices.FirstOrDefault()?.Id;
+            _endCity = Graph.Vertices.FirstOrDefault()?.Id;
+        }
+    }
+
+    private void Start()
+    {
+        if (Graph is null || GraphViewModel is null) return;
+        Graph.ClearEvents();
+
+        Graph.Vertices.ToList().ForEach(x => x.Rank = null);
+        Graph.Edges.ToList().ForEach(x => x.Marked = false);
+        GraphViewModel.Update();
+        int currentRank = 1;
+        Graph.OnVertexVisit += city =>
+        {
+            city.Rank = currentRank++;
+            GraphViewModel.Update(city);
+        };
+        Graph.OnEdgeVisit += road =>
+        {
+            road.Marked = true;
+            GraphViewModel.Update(road);
+        };
+        var startCity = Graph.Vertices.Single(x => x.Id == _startCity);
+        var endCity = Graph.Vertices.Single(x => x.Id == _endCity);
+        _dijAlg = new Dijkstra<City, Road>(Graph, startCity, endCity, StateHasChanged);
+        _dijAlg.Start();
+    }
+    private void Next() => _dijAlg?.Step();
+}
